@@ -78,7 +78,7 @@
                     "InstanceName": "ParentSubjectArea",
                     "SubjectTag": "ParentSubjectArea",
                     "ParentTag": "SubjectAreaNamespace",
-                    "Definition": true
+                    "Definition": false
                 }
             ]
         },
@@ -152,7 +152,7 @@
                     "InstanceName": "Domain",
                     "SubjectTag": "Domain",
                     "ParentTag": "DomainNamespace",
-                    "Definition": false
+                    "Definition": true
                 },
                 {
                     "InstanceName": "ParentDomain",

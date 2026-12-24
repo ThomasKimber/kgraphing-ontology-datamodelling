@@ -10,6 +10,7 @@ from pandas import DataFrame, Series
 import tqdm
 
 from svgtext import svgsystem, htmltext
+from svgtext.core import SVGFontRegistry, SVGViewBox, SVGStyle
 from svgtext.render import BatchThreadProcessor, svg_to_png_data_uri_cached
 from kgraphing_ontology_datamodelling.visualisation.core import Visualisation, ClassificationPass
 from kgraphing import setfunctions, gerf
@@ -21,7 +22,7 @@ from kgraphing_ontology_datamodelling.queries import Q_key_attribute_sheet, Q_ge
 
 from kgraphing.store import rdfquery
 
-SVGFONTREGISTRY = svgsystem.SVGFontRegistry()
+SVGFONTREGISTRY = SVGFontRegistry()
 SVGFONTCOMFORTAA = SVGFONTREGISTRY.registry['Comfortaa Regular']
 SVGFONTDEJAVUSANS = SVGFONTREGISTRY.registry['Comfortaa Regular']
 SVGFONTDEJAVUSANS_MONO = SVGFONTREGISTRY.registry['DejaVu Sans Mono']
@@ -331,12 +332,12 @@ class ModelEntityClass(ModelThingClass):
 
         attribute_data_grid=self.attribute_list_to_dataframe()
         
-        svg_font_registry = svgsystem.SVGFontRegistry()
+        svg_font_registry = SVGFontRegistry()
 
-        css_style_content = SVGFONTCSS + "\n".join([ 
+        css_style_content = [SVGFONTCSS ,
             """.layout_rect{\n stroke-width:1;\n stroke:red;\n fill:none;}\n""",
             """.layout_line{\n stroke-width:0.5;\n stroke:lightblue;\n fill:none;}\n"""     
-                      ])
+                      ]
         svg_attribute_data_grid = svgsystem.SVGDataGridLayout(attribute_data_grid,
                                          {},
                                          True,
@@ -384,14 +385,12 @@ class ModelEntityClass(ModelThingClass):
         v_bounds = panel.bounds[0]-3,panel.bounds[1]-2,panel.bounds[2]+5, panel.bounds[3]+3
         vb_bounds = v_bounds[2]-v_bounds[0], v_bounds[3]-v_bounds[1], 
 
-        viewbox=str(svgsystem.SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds]))
+        style_content = SVGStyle(css_style_content)
+        viewbox=SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds],
+                           style=style_content, 
+                           content=panel)
 
-        defs_block = f"""<defs><style type="text/css">{css_style_content}</style></defs>"""
-
-        svg_image = viewbox.replace("%%placeholder%%", 
-                            defs_block +\
-                            str(panel))
-        return svg_image, vb_bounds
+        return str(viewbox), vb_bounds
 
 class ModelKeyClass(ModelThingClass):
     def __init__(self,  name : str,
@@ -440,16 +439,15 @@ class ModelKeyClass(ModelThingClass):
         v_bounds = att_textspans.bounds[0]-3,att_textspans.bounds[1]-2,att_textspans.bounds[2]+5, att_textspans.bounds[3]+3
         vb_bounds = v_bounds[2]-v_bounds[0], v_bounds[3]-v_bounds[1], 
 
-        viewbox=str(svgsystem.SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds]))
-
-        style_content = SVGFONTCSS + "\n".join([ """.layout_rect{\n stroke-width:1;\n stroke:red;\n fill:none;}\n""",
+        style_content = SVGStyle([SVGFONTCSS, """.layout_rect{\n stroke-width:1;\n stroke:red;\n fill:none;}\n""",
                             """.layout_line{\n stroke-width:0.5;\n stroke:lightblue;\n fill:none;}\n"""     
                             ])
-        defs_block = f"""<defs>{"".join([])}<style type="text/css">{style_content}</style></defs>"""
-        svg_image = viewbox.replace("%%placeholder%%", 
-                            defs_block +\
-                            str(att_textspans) 
-                            )
+
+        viewbox=SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds],
+                           style = style_content,
+                           content = str(att_textspans))
+
+        svg_image = str(viewbox) 
         return svg_image,vb_bounds
     
 class ModelRoleClass(ModelThingClass):
@@ -496,9 +494,9 @@ class ModelRoleClass(ModelThingClass):
         })
 
     def to_svg_component(self):
-        css_style_content = "\n".join([ 
+        css_style_content = [ 
             """.layout_rect{\n stroke-width:1;\n stroke:red;\n fill:none;}\n""",
-            """.layout_line{\n stroke-width:0.5;\n stroke:lightblue;\n fill:none;}\n"""])
+            """.layout_line{\n stroke-width:0.5;\n stroke:lightblue;\n fill:none;}\n"""]
 
         match self.is_optional:
             case True:
@@ -515,14 +513,13 @@ class ModelRoleClass(ModelThingClass):
 
         v_bounds = shape.bounds[0]-2,shape.bounds[1]-2,shape.bounds[2]+4, shape.bounds[3]+4
         vb_bounds = v_bounds[2]-v_bounds[0], v_bounds[3]-v_bounds[1], 
+        style = SVGStyle(css_style_content)
 
-        viewbox=str(svgsystem.SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds]))
+        viewbox=SVGViewBox(*v_bounds,*[b*2 for b in vb_bounds],
+                    style = style,
+                    content = shape)
 
-        defs_block = f"""<defs><style type="text/css">{css_style_content}</style></defs>"""
-
-        svg_image = viewbox.replace("%%placeholder%%", 
-                            defs_block +\
-                            str(shape))
+        svg_image = str(viewbox)
         return svg_image, vb_bounds
 
 def include_node_function(gerf_object, identifier):
